@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>限界ワンオペ・30秒バイト</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: ポップで視認性の高い丸ゴシック -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 基本設定：モバイル連打時のズーム・テキスト選択を完全防止 */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #fdf6ec;
+      background-image: radial-gradient(#e8d5c0 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background-color 0.4s ease;
+    }
+
+    /* フィーバー時の華やかな背景 */
+    body.fever-mode {
+      background-color: #fff3c4;
+      background-image: radial-gradient(#fbbf24 2px, transparent 2px);
+      animation: feverBgPulse 0.8s infinite alternate;
+    }
+
+    /* ランチピーク時の緊迫背景 */
+    body.peak-mode {
+      background-color: #fee2e2;
+      background-image: radial-gradient(#f87171 2px, transparent 2px);
+    }
+
+    body.fever-mode.peak-mode {
+      background-color: #ffedd5;
+      background-image: radial-gradient(#f97316 2.5px, transparent 2.5px);
+    }
+
+    @keyframes feverBgPulse {
+      from { background-position: 0 0; }
+      to { background-position: 10px 10px; }
+    }
+
+    /* 立体的なアーケードボタン */
+    .arcade-btn {
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .arcade-btn:active, .arcade-btn.pressed {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25) !important;
+    }
+
+    /* 画面シェイク（ミス・お客さん激怒時） */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1deg); }
+      40% { transform: translateX(8px) rotate(1deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.28s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* ヒット時の軽いバウンス */
+    @keyframes popBounce {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .animate-bounce-light {
+      animation: popBounce 0.16s ease-out;
+    }
+
+    /* カードが吹き飛ぶアニメーション */
+    @keyframes flyOut {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: translate(120px, -80px) scale(0.6) rotate(22deg); opacity: 0; }
+    }
+    .animate-fly-out {
+      animation: flyOut 0.25s ease-in forwards;
+      pointer-events: none;
+    }
+
+    /* お客さんが怒って帰るアニメーション */
+    @keyframes angryLeave {
+      0% { transform: scale(1); opacity: 1; }
+      30% { transform: scale(1.08) rotate(-3deg); }
+      100% { transform: translateY(40px) scale(0.8); opacity: 0; }
+    }
+    .animate-angry-leave {
+      animation: angryLeave 0.35s ease-in forwards;
+      pointer-events: none;
+    }
+
+    /* フローティングテキスト (+時給 / ミス) */
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+      30% { transform: translate(-50%, -22px) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -65px) scale(1); opacity: 0; }
+    }
+    .float-text {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      font-weight: 900;
+      pointer-events: none;
+      z-index: 50;
+      text-shadow: 0 2px 0 #ffffff, 0 -2px 0 #ffffff, 2px 0 0 #ffffff, -2px 0 0 #ffffff;
+      animation: floatUp 0.65s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    /* ランチピーク突入テロップ */
+    @keyframes bannerSlide {
+      0% { transform: translateY(-50%) scale(0.5); opacity: 0; }
+      15% { transform: translateY(-50%) scale(1.08); opacity: 1; }
+      80% { transform: translateY(-50%) scale(1); opacity: 1; }
+      100% { transform: translateY(-50%) scale(1.1); opacity: 0; }
+    }
+    .peak-banner {
+      animation: bannerSlide 1.8s ease-out forwards;
+    }
+
+    /* ターゲットカードの強調パルス */
+    @keyframes targetPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .target-highlight {
+      animation: targetPulse 1.2s infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- メインゲームコンテナ（スマホ縦画面〜PC中央表示に最適化） -->
+  <div id="game-container" class="relative w-full max-w-md h-[100dvh] sm:h-[92dvh] sm:max-h-[820px] bg-white/95 sm:rounded-3xl sm:shadow-2xl sm:border-4 border-amber-900/15 flex flex-col overflow-hidden">
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <section id="title-screen" class="flex-1 flex flex-col justify-between p-6 text-center overflow-y-auto">
+      <!-- サウンドトグル（右上） -->
+      <div class="flex justify-end">
+        <button id="sound-toggle-title" class="sound-toggle-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 font-bold text-sm border-2 border-amber-300 hover:bg-amber-200 transition">
+          <span class="sound-icon">🔊</span>
+          <span class="sound-label">音 ON</span>
+        </button>
+      </div>
+
+      <!-- タイトルロゴエリア -->
+      <div class="my-auto py-2">
+        <div class="inline-block px-3 py-1 mb-3 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs tracking-wider border border-rose-300">
+          🔥 1プレイ30秒のハイテンポ・スコアアタック 🔥
+        </div>
+        <div class="text-5xl mb-2">☕🍔🧾🙇</div>
+        <h1 class="text-3xl sm:text-4xl font-black text-amber-950 tracking-tight leading-tight mb-2">
+          限界ワンオペ<br />
+          <span class="text-orange-600">30秒バイト</span>
+        </h1>
+        <p class="text-sm font-bold text-amber-800/80 mb-5">
+          次々飛んでくる注文＆トラブルを捌きまくれ！
+        </p>
+
+        <!-- ルール説明カード -->
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-left text-xs sm:text-sm text-amber-950 space-y-2 shadow-inner mb-6">
+          <p class="font-extrabold text-amber-900 flex items-center gap-1.5">
+            <span>📋</span> バイトの心得（遊び方）
+          </p>
+          <ul class="space-y-1.5 font-bold text-amber-900/85 list-disc list-inside">
+            <li>先頭の注文に合うボタンを<span class="text-orange-600">タップ / キー入力</span>！</li>
+            <li>連続成功で<span class="text-amber-600">時給アップ</span>！5コンボで<span class="text-rose-600">神対応フィーバー</span>！</li>
+            <li>イライラゲージが尽きるとお客さんが激怒して<span class="text-red-600">時給ダウン</span>！</li>
+            <li>PC操作は <kbd class="px-1.5 py-0.5 bg-white border border-amber-300 rounded text-xs">A/S/D/F</kbd> または <kbd class="px-1.5 py-0.5 bg-white border border-amber-300 rounded text-xs">1/2/3/4</kbd> 対応！</li>
+          </ul>
+        </div>
+
+        <!-- スタートボタン -->
+        <button id="start-btn" class="arcade-btn w-full py-4 rounded-2xl bg-gradient-to-b from-orange-400 to-orange-600 text-white font-black text-2xl tracking-wider shadow-[0_6px_0_#9a3412] hover:brightness-105 cursor-pointer">
+          シフト開始！
+        </button>
+      </div>
+
+      <!-- 控えめなフッター -->
+      <div class="text-[11px] font-bold text-amber-800/50 pt-2">
+        © 限界ワンオペ・30秒バイト
+      </div>
+    </section>
+
+    <!-- ==================== 2. プレイ画面 ==================== -->
+    <section id="play-screen" class="hidden flex-1 flex flex-col justify-between h-full relative">
+
+      <!-- ランチピーク突入テロップ（非表示待機） -->
+      <div id="peak-banner" class="hidden absolute left-0 right-0 top-1/2 z-40 pointer-events-none px-4">
+        <div class="peak-banner bg-gradient-to-r from-red-600 via-orange-500 to-red-600 text-white font-black text-xl sm:text-2xl text-center py-3 rounded-2xl shadow-xl border-4 border-yellow-300">
+          🔥 ランチピーク突入！ 🔥
+        </div>
+      </div>
+
+      <!-- フィーバー表示バッジ -->
+      <div id="fever-badge" class="hidden absolute top-[88px] left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+        <div class="px-3 py-0.5 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 text-amber-950 font-black text-xs shadow-md border-2 border-white animate-bounce whitespace-nowrap">
+          ✨ 神対応フィーバー！ 時給UP 1.5倍 ✨
+        </div>
+      </div>
+
+      <!-- ヘッダー：残り時間・時給・コンボ -->
+      <header class="bg-amber-950 text-white px-4 pt-3 pb-2.5 shadow-md z-20">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <!-- 時給表示 -->
+          <div class="flex flex-col">
+            <span class="text-[10px] font-bold text-amber-300 leading-none">現在の時給</span>
+            <div class="text-xl sm:text-2xl font-black text-yellow-300 leading-tight tracking-tight">
+              ¥<span id="wage-display">1,000</span>
+            </div>
+          </div>
+
+          <!-- コンボ表示 -->
+          <div class="flex flex-col items-center">
+            <span class="text-[10px] font-bold text-amber-300 leading-none">COMBO</span>
+            <div id="combo-display" class="text-xl sm:text-2xl font-black text-white leading-tight">
+              0
+            </div>
+          </div>
+
+          <!-- 残り時間＆サウンドボタン -->
+          <div class="flex items-center gap-2">
+            <div class="flex flex-col items-end">
+              <span class="text-[10px] font-bold text-amber-300 leading-none">残り時間</span>
+              <div id="time-display" class="text-xl sm:text-2xl font-black text-white leading-tight tabular-nums">
+                30.0s
+              </div>
+            </div>
+            <button id="sound-toggle-play" class="sound-toggle-btn w-8 h-8 rounded-full bg-amber-800/80 flex items-center justify-center text-sm border border-amber-700 hover:bg-amber-700">
+              <span class="sound-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 残り時間プログレスバー -->
+        <div class="w-full h-2.5 bg-amber-900 rounded-full overflow-hidden border border-amber-800">
+          <div id="time-bar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-75" style="width: 100%;"></div>
+        </div>
+      </header>
+
+      <!-- 注文エリア（最大4件：先頭ターゲット1件＋待機3件） -->
+      <main id="order-area" class="flex-1 flex flex-col justify-center items-center px-4 py-2 relative overflow-hidden">
+        <!-- フローティングテキストや演出用のレイヤー -->
+        <div id="fx-layer" class="absolute inset-0 pointer-events-none z-40"></div>
+
+        <!-- 先頭ターゲットカード（大きく強調表示） -->
+        <div class="w-full mb-3">
+          <div class="text-center text-[11px] font-extrabold text-amber-900/60 mb-1 tracking-wider">
+            ▼ 今すぐ対応する注文（NOW） ▼
+          </div>
+          <div id="active-order-slot" class="w-full h-40 sm:h-44 flex items-center justify-center relative">
+            <!-- JSでカードを描画 -->
+          </div>
+        </div>
+
+        <!-- 待機中の注文列（最大3件） -->
+        <div class="w-full">
+          <div class="text-center text-[10px] font-extrabold text-amber-900/50 mb-1 tracking-wider">
+            次の注文（NEXT）
+          </div>
+          <div id="queue-slots" class="grid grid-cols-3 gap-2 h-24 sm:h-28">
+            <!-- JSで待機カードを描画 -->
+          </div>
+        </div>
+      </main>
+
+      <!-- 下部コントローラー（スマホ親指で連打しやすい2x2大型ボタン） -->
+      <footer class="bg-amber-100/90 border-t-2 border-amber-200 p-3 pb-4 z-20">
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- 0: ドリンク作成 -->
+          <button data-task="0" class="task-btn arcade-btn relative flex items-center justify-between px-3.5 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-sky-400 to-sky-600 text-white shadow-[0_5px_0_#0369a1] cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl sm:text-4xl drop-shadow">☕</span>
+              <div class="text-left leading-tight">
+                <div class="font-black text-sm sm:text-base">ドリンク</div>
+                <div class="text-[10px] font-bold opacity-90">作成</div>
+              </div>
+            </div>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-sky-800/50 text-[10px] font-extrabold">A / 1</span>
+          </button>
+
+          <!-- 1: フード提供 -->
+          <button data-task="1" class="task-btn arcade-btn relative flex items-center justify-between px-3.5 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_5px_0_#c2410c] cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl sm:text-4xl drop-shadow">🍔</span>
+              <div class="text-left leading-tight">
+                <div class="font-black text-sm sm:text-base">フード</div>
+                <div class="text-[10px] font-bold opacity-90">提供</div>
+              </div>
+            </div>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-orange-800/50 text-[10px] font-extrabold">S / 2</span>
+          </button>
+
+          <!-- 2: レジお会計 -->
+          <button data-task="2" class="task-btn arcade-btn relative flex items-center justify-between px-3.5 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-[0_5px_0_#047857] cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl sm:text-4xl drop-shadow">🧾</span>
+              <div class="text-left leading-tight">
+                <div class="font-black text-sm sm:text-base">レジ</div>
+                <div class="text-[10px] font-bold opacity-90">お会計</div>
+              </div>
+            </div>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-emerald-800/50 text-[10px] font-extrabold">D / 3</span>
+          </button>
+
+          <!-- 3: クレーム対応 -->
+          <button data-task="3" class="task-btn arcade-btn relative flex items-center justify-between px-3.5 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-b from-rose-400 to-rose-600 text-white shadow-[0_5px_0_#9f1239] cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-3xl sm:text-4xl drop-shadow">🙇</span>
+              <div class="text-left leading-tight">
+                <div class="font-black text-sm sm:text-base">クレーム</div>
+                <div class="text-[10px] font-bold opacity-90">対応</div>
+              </div>
+            </div>
+            <span class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-rose-900/50 text-[10px] font-extrabold">F / 4</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== 3. リザルト画面 ==================== -->
+    <section id="result-screen" class="hidden flex-1 flex flex-col justify-between p-5 text-center overflow-y-auto">
+      <div class="my-auto space-y-4">
+        <div>
+          <div class="inline-block px-4 py-1 rounded-full bg-amber-900 text-yellow-300 font-black text-sm tracking-widest mb-2">
+            🔔 シフト終了！お疲れ様でした！
+          </div>
+          <h2 class="text-xs font-extrabold text-amber-800/70">あなたの最終時給換算</h2>
+          <div class="text-5xl sm:text-6xl font-black text-orange-600 tracking-tight my-1 drop-shadow-sm">
+            <span id="result-wage">1,000</span><span class="text-2xl text-amber-900 ml-1">円</span>
+          </div>
+        </div>
+
+        <!-- 称号カード -->
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs font-extrabold text-amber-700 mb-1">獲得した称号</div>
+          <div id="result-rank-emoji" class="text-4xl mb-1">🏆</div>
+          <div id="result-rank-title" class="text-xl sm:text-2xl font-black text-amber-950">
+            店の守護神
+          </div>
+          <p id="result-rank-comment" class="text-xs font-bold text-amber-800/80 mt-1">
+            店長が泣いて喜ぶレベル！
+          </p>
+        </div>
+
+        <!-- 戦績グリッド -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] font-extrabold text-slate-500">捌いた件数</div>
+            <div class="text-2xl font-black text-slate-800">
+              <span id="result-cleared">0</span><span class="text-sm ml-0.5">件</span>
+            </div>
+          </div>
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] font-extrabold text-slate-500">最大コンボ</div>
+            <div class="text-2xl font-black text-slate-800">
+              <span id="result-max-combo">0</span><span class="text-sm ml-0.5">連続</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="space-y-2.5 pt-1">
+          <!-- Xシェアボタン -->
+          <button id="share-x-btn" class="arcade-btn w-full py-3.5 rounded-2xl bg-neutral-900 text-white font-black text-base flex items-center justify-center gap-2 shadow-[0_4px_0_#000000] hover:bg-neutral-800 cursor-pointer">
+            <span class="text-lg">𝕏</span>
+            <span>Xで結果をシェアする</span>
+          </button>
+
+          <!-- リトライボタン -->
+          <button id="retry-btn" class="arcade-btn w-full py-3.5 rounded-2xl bg-gradient-to-b from-orange-400 to-orange-600 text-white font-black text-lg shadow-[0_5px_0_#9a3412] hover:brightness-105 cursor-pointer">
+            もう1回シフトに入る！
+          </button>
+        </div>
+      </div>
+
+      <!-- 将来Web広告を貼る想定のプレースホルダー（320×50） -->
+      <div class="mt-4 flex justify-center">
+        <div class="w-[320px] h-[50px] bg-slate-100 border border-dashed border-slate-300 rounded-lg flex items-center justify-center text-[11px] font-bold text-slate-400">
+          広告スペース（320×50）
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================
+     *  限界ワンオペ・30秒バイト - ゲームロジック & サウンドエンジン
+     * ============================================================
+     */
+
+    // --- 1. タスク定義（4種類） ---
+    const TASKS = [
+      {
+        id: 0,
+        name: 'ドリンク作成',
+        emoji: '☕',
+        keyHint: 'A / 1',
+        bgClass: 'bg-sky-50 border-sky-400 text-sky-900',
+        badgeClass: 'bg-sky-500 text-white',
+        messages: ['アイスラテ急ぎで！', 'タピオカ増し増し！', 'ホットコーヒー1つ！', 'フラペチーノちょうだい！']
+      },
+      {
+        id: 1,
+        name: 'フード提供',
+        emoji: '🍔',
+        keyHint: 'S / 2',
+        bgClass: 'bg-orange-50 border-orange-400 text-orange-900',
+        badgeClass: 'bg-orange-500 text-white',
+        messages: ['チーズバーガーセット！', 'ポテト揚げたてで！', 'パンケーキまだー？', '大盛りカレー1丁！']
+      },
+      {
+        id: 2,
+        name: 'レジお会計',
+        emoji: '🧾',
+        keyHint: 'D / 3',
+        bgClass: 'bg-emerald-50 border-emerald-400 text-emerald-900',
+        badgeClass: 'bg-emerald-500 text-white',
+        messages: ['お会計お願いします！', 'PayPayで払えます？', 'ポイントカードあります！', '領収書ください！']
+      },
+      {
+        id: 3,
+        name: 'クレーム対応',
+        emoji: '🙇',
+        keyHint: 'F / 4',
+        bgClass: 'bg-rose-50 border-rose-400 text-rose-900',
+        badgeClass: 'bg-rose-500 text-white',
+        messages: ['注文と違うんだけど！', 'いつまで待たせるの！？', '店長を呼んでこい！', 'ストロー入ってないぞ！']
+      }
+    ];
+
+    // --- 2. Web Audio API サウンドエンジン（外部ファイル不要） ---
+    const SoundEngine = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (e) {
+          console.warn('Web Audio API初期化エラー:', e);
+        }
+      },
+
+      // 正解ヒット音（コンボに応じて音程が上がって気持ちいい）
+      playHit(combo) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        // コンボが上がるほど明るく高い音に
+        const baseFreq = 523.25 * Math.pow(1.05946, Math.min(combo, 12));
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.09);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      },
+
+      // ミス・ブザー音
+      playMiss() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.18);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      },
+
+      // ランチピーク突入の警報チャイム
+      playPeakAlert() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [660, 880, 660, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.1, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.08);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.08);
+        });
+      },
+
+      // シフト終了のチャイム
+      playFinish() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+          gain.gain.setValueAtTime(0.2, now + i * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.1);
+          osc.stop(now + i * 0.1 + 0.35);
+        });
+      }
+    };
+
+    // --- 3. ゲーム状態管理 ---
+    const GAME_DURATION = 30.0; // 30秒
+    const MAX_ORDERS = 4;       // 最大同時表示数
+
+    let state = {
+      isPlaying: false,
+      timeLeft: GAME_DURATION,
+      wage: 1000,
+      combo: 0,
+      maxCombo: 0,
+      clearedCount: 0,
+      isPeak: false,
+      isFever: false,
+      orders: [],        // { uid, taskId, msg, patience, maxPatience }
+      spawnTimer: 0,
+      lastTimestamp: 0,
+      nextUid: 1
+    };
+
+    let animFrameId = null;
+
+    // --- 4. DOM要素の取得 ---
+    const els = {
+      body: document.body,
+      container: document.getElementById('game-container'),
+      titleScreen: document.getElementById('title-screen'),
+      playScreen: document.getElementById('play-screen'),
+      resultScreen: document.getElementById('result-screen'),
+      startBtn: document.getElementById('start-btn'),
+      retryBtn: document.getElementById('retry-btn'),
+      shareXBtn: document.getElementById('share-x-btn'),
+      soundBtns: document.querySelectorAll('.sound-toggle-btn'),
+      wageDisplay: document.getElementById('wage-display'),
+      comboDisplay: document.getElementById('combo-display'),
+      timeDisplay: document.getElementById('time-display'),
+      timeBar: document.getElementById('time-bar'),
+      activeOrderSlot: document.getElementById('active-order-slot'),
+      queueSlots: document.getElementById('queue-slots'),
+      fxLayer: document.getElementById('fx-layer'),
+      peakBanner: document.getElementById('peak-banner'),
+      feverBadge: document.getElementById('fever-badge'),
+      taskBtns: document.querySelectorAll('.task-btn'),
+      resultWage: document.getElementById('result-wage'),
+      resultRankEmoji: document.getElementById('result-rank-emoji'),
+      resultRankTitle: document.getElementById('result-rank-title'),
+      resultRankComment: document.getElementById('result-rank-comment'),
+      resultCleared: document.getElementById('result-cleared'),
+      resultMaxCombo: document.getElementById('result-max-combo')
+    };
+
+    // --- 5. サウンドトグル制御 ---
+    function updateSoundUI() {
+      els.soundBtns.forEach(btn => {
+        const icon = btn.querySelector('.sound-icon');
+        const label = btn.querySelector('.sound-label');
+        if (icon) icon.textContent = SoundEngine.enabled ? '🔊' : '🔇';
+        if (label) label.textContent = SoundEngine.enabled ? '音 ON' : '音 OFF';
+      });
+    }
+
+    els.soundBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundEngine.init();
+        SoundEngine.enabled = !SoundEngine.enabled;
+        updateSoundUI();
+      });
+    });
+
+    // --- 6. ゲーム開始・リセット ---
+    function startGame() {
+      SoundEngine.init();
+
+      // 状態初期化
+      state = {
+        isPlaying: true,
+        timeLeft: GAME_DURATION,
+        wage: 1000,
+        combo: 0,
+        maxCombo: 0,
+        clearedCount: 0,
+        isPeak: false,
+        isFever: false,
+        orders: [],
+        spawnTimer: 0,
+        lastTimestamp: performance.now(),
+        nextUid: 1
+      };
+
+      // 見た目リセット
+      els.body.classList.remove('fever-mode', 'peak-mode');
+      els.feverBadge.classList.add('hidden');
+      els.peakBanner.classList.add('hidden');
+      els.fxLayer.innerHTML = '';
+
+      // 画面切り替え
+      els.titleScreen.classList.add('hidden');
+      els.resultScreen.classList.add('hidden');
+      els.playScreen.classList.remove('hidden');
+
+      // 初期注文を3件生成してすぐ遊べるようにする
+      for (let i = 0; i < 3; i++) {
+        spawnOrder();
+      }
+
+      updateHUD();
+      renderOrders();
+
+      // ゲームループ開始
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    // --- 7. 注文生成 ---
+    function spawnOrder() {
+      if (state.orders.length >= MAX_ORDERS) return;
+      const taskId = Math.floor(Math.random() * TASKS.length);
+      const task = TASKS[taskId];
+      const msg = task.messages[Math.floor(Math.random() * task.messages.length)];
+
+      // ランチピーク時はお客さんの気が短くなる
+      const maxPatience = state.isPeak ? 3.2 : 4.8;
+
+      state.orders.push({
+        uid: state.nextUid++,
+        taskId,
+        msg,
+        patience: maxPatience,
+        maxPatience
+      });
+    }
+
+    // --- 8. メインゲームループ ---
+    function gameLoop(timestamp) {
+      if (!state.isPlaying) return;
+
+      const dt = Math.min((timestamp - state.lastTimestamp) / 1000, 0.1);
+      state.lastTimestamp = timestamp;
+
+      // 残り時間カウントダウン
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        finishGame();
+        return;
+      }
+
+      // 残り10秒で「ランチピーク突入！」
+      if (!state.isPeak && state.timeLeft <= 10.0) {
+        triggerLunchPeak();
+      }
+
+      // 注文の自動追加（常に途切れないようにしつつピーク時は爆速）
+      const spawnInterval = state.isPeak ? 0.45 : 0.95;
+      state.spawnTimer += dt;
+      if (state.orders.length === 0 || (state.spawnTimer >= spawnInterval && state.orders.length < MAX_ORDERS)) {
+        spawnOrder();
+        state.spawnTimer = 0;
+        renderOrders();
+      }
+
+      // 各注文のイライラゲージ減少
+      let expiredOccurred = false;
+      for (let i = state.orders.length - 1; i >= 0; i--) {
+        // 先頭の注文ほど早くイライラする（待機列は少しゆっくり）
+        const decayRate = (i === 0 ? 1.0 : 0.65) * (state.isPeak ? 1.35 : 1.0);
+        state.orders[i].patience -= dt * decayRate;
+
+        if (state.orders[i].patience <= 0) {
+          // お客さんが怒って帰った！
+          state.orders.splice(i, 1);
+          expiredOccurred = true;
+          handleCustomerAngry();
+        }
+      }
+
+      if (expiredOccurred) {
+        if (state.orders.length === 0) spawnOrder();
+        renderOrders();
+      } else {
+        // ゲージ幅だけ滑らかに更新
+        updatePatienceBars();
+      }
+
+      updateHUD();
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    // --- 9. ランチピーク突入演出 ---
+    function triggerLunchPeak() {
+      state.isPeak = true;
+      els.body.classList.add('peak-mode');
+      SoundEngine.playPeakAlert();
+
+      els.peakBanner.classList.remove('hidden');
+      // アニメーション再発火用
+      const inner = els.peakBanner.firstElementChild;
+      inner.style.animation = 'none';
+      void inner.offsetWidth;
+      inner.style.animation = '';
+
+      setTimeout(() => {
+        els.peakBanner.classList.add('hidden');
+      }, 1850);
+    }
+
+    // --- 10. お客さんが怒って帰った処理 ---
+    function handleCustomerAngry() {
+      SoundEngine.playMiss();
+      state.combo = 0;
+      state.wage = Math.max(0, state.wage - 50);
+      updateFeverState();
+      triggerShake();
+      showFloatingText('💢 お客さんが激怒！ -¥50', 'text-red-600 text-lg');
+    }
+
+    // --- 11. プレイヤーの入力処理 ---
+    function handleTaskInput(taskId) {
+      if (!state.isPlaying || state.orders.length === 0) return;
+
+      const target = state.orders[0];
+
+      if (target.taskId === taskId) {
+        // 正解！
+        state.combo++;
+        state.clearedCount++;
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+        updateFeverState();
+
+        // 時給上昇量（基本+30円、フィーバー時は1.5倍の+45円）
+        const baseGain = 30;
+        const gain = state.isFever ? Math.round(baseGain * 1.5) : baseGain;
+        state.wage += gain;
+
+        SoundEngine.playHit(state.combo);
+
+        // 先頭カードを吹き飛ばす演出
+        const activeCard = els.activeOrderSlot.querySelector('.order-card');
+        if (activeCard) {
+          const clone = activeCard.cloneNode(true);
+          clone.classList.remove('target-highlight');
+          clone.classList.add('animate-fly-out', 'absolute', 'inset-0');
+          els.activeOrderSlot.appendChild(clone);
+          setTimeout(() => clone.remove(), 260);
+        }
+
+        // 軽いバウンス演出
+        els.container.classList.remove('animate-bounce-light');
+        void els.container.offsetWidth;
+        els.container.classList.add('animate-bounce-light');
+
+        // フローティングテキスト
+        const textColor = state.isFever ? 'text-amber-500 text-2xl' : 'text-emerald-600 text-xl';
+        showFloatingText(`+¥${gain}${state.isFever ? ' 🔥' : ''}`, textColor);
+
+        // 注文を消して補充
+        state.orders.shift();
+        if (state.orders.length < 2) {
+          spawnOrder();
+        }
+        renderOrders();
+        updateHUD();
+
+      } else {
+        // ミス！
+        SoundEngine.playMiss();
+        state.combo = 0;
+        state.wage = Math.max(0, state.wage - 20);
+        updateFeverState();
+        triggerShake();
+        showFloatingText('ミス！ -¥20', 'text-rose-600 text-lg');
+        updateHUD();
+      }
+    }
+
+    // --- 12. フィーバー状態更新（5コンボ以上） ---
+    function updateFeverState() {
+      const shouldFever = state.combo >= 5;
+      if (shouldFever !== state.isFever) {
+        state.isFever = shouldFever;
+        if (state.isFever) {
+          els.body.classList.add('fever-mode');
+          els.feverBadge.classList.remove('hidden');
+        } else {
+          els.body.classList.remove('fever-mode');
+          els.feverBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    // --- 13. 演出ヘルパー ---
+    function triggerShake() {
+      els.container.classList.remove('animate-shake');
+      void els.container.offsetWidth;
+      els.container.classList.add('animate-shake');
+    }
+
+    function showFloatingText(text, colorClasses) {
+      const el = document.createElement('div');
+      el.className = `float-text ${colorClasses}`;
+      el.textContent = text;
+      els.fxLayer.appendChild(el);
+      setTimeout(() => el.remove(), 660);
+    }
+
+    // --- 14. HUD & 注文カード描画 ---
+    function updateHUD() {
+      els.wageDisplay.textContent = state.wage.toLocaleString();
+      els.comboDisplay.textContent = state.combo;
+      els.timeDisplay.textContent = `${state.timeLeft.toFixed(1)}s`;
+
+      // プログレスバー更新
+      const pct = (state.timeLeft / GAME_DURATION) * 100;
+      els.timeBar.style.width = `${pct}%`;
+
+      if (state.timeLeft <= 10) {
+        els.timeBar.className = 'h-full bg-gradient-to-r from-red-500 to-orange-500 transition-all duration-75';
+        els.timeDisplay.classList.add('text-red-400');
+      } else {
+        els.timeBar.className = 'h-full bg-gradient-to-r from-emerald-400 to-lime-400 transition-all duration-75';
+        els.timeDisplay.classList.remove('text-red-400');
+      }
+    }
+
+    function renderOrders() {
+      // 1. 先頭ターゲットカード描画
+      if (state.orders.length > 0) {
+        const order = state.orders[0];
+        const task = TASKS[order.taskId];
+        const pct = Math.max(0, (order.patience / order.maxPatience) * 100);
+
+        els.activeOrderSlot.innerHTML = `
+          <div data-uid="${order.uid}" class="order-card target-highlight w-full h-full rounded-3xl border-4 ${task.bgClass} p-4 flex flex-col justify-between shadow-lg relative">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${task.badgeClass}">
+                ${task.name}
+              </span>
+              <span class="text-[11px] font-extrabold opacity-70">キー: ${task.keyHint}</span>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 my-1">
+              <div class="text-6xl sm:text-7xl drop-shadow-sm leading-none">${task.emoji}</div>
+              <div class="text-left">
+                <div class="text-xs font-bold opacity-70 mb-0.5">お客さん</div>
+                <div class="text-base sm:text-lg font-black leading-snug">「${order.msg}」</div>
+              </div>
+            </div>
+
+            <!-- イライラゲージ -->
+            <div class="w-full">
+              <div class="flex justify-between text-[10px] font-extrabold opacity-75 mb-0.5">
+                <span>お客さんのご機嫌</span>
+                <span class="patience-label">${pct < 35 ? '💢 限界！' : '😊 待機中'}</span>
+              </div>
+              <div class="w-full h-3 bg-white/80 rounded-full overflow-hidden border border-black/10">
+                <div class="patience-bar h-full transition-none ${pct < 35 ? 'bg-red-500' : 'bg-emerald-500'}" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        els.activeOrderSlot.innerHTML = '';
+      }
+
+      // 2. 待機中の注文（最大3件）描画
+      let queueHTML = '';
+      for (let i = 1; i < MAX_ORDERS; i++) {
+        if (state.orders[i]) {
+          const order = state.orders[i];
+          const task = TASKS[order.taskId];
+          const pct = Math.max(0, (order.patience / order.maxPatience) * 100);
+
+          queueHTML += `
+            <div data-uid="${order.uid}" class="rounded-2xl border-2 ${task.bgClass} p-2 flex flex-col justify-between items-center shadow-sm opacity-90">
+              <div class="text-3xl sm:text-4xl leading-none mt-1">${task.emoji}</div>
+              <div class="text-[10px] font-black truncate w-full text-center">${task.name}</div>
+              <div class="w-full h-1.5 bg-white/80 rounded-full overflow-hidden border border-black/10">
+                <div class="patience-bar h-full ${pct < 35 ? 'bg-red-500' : 'bg-amber-400'}" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        } else {
+          queueHTML += `
+            <div class="rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 flex items-center justify-center text-amber-300 text-xs font-bold">
+              空席
+            </div>
+          `;
+        }
+      }
+      els.queueSlots.innerHTML = queueHTML;
+    }
+
+    // 毎フレームのDOM再生成を避け、ゲージ幅のみ高速更新
+    function updatePatienceBars() {
+      state.orders.forEach((order, index) => {
+        const pct = Math.max(0, (order.patience / order.maxPatience) * 100);
+        const container = index === 0 ? els.activeOrderSlot : els.queueSlots;
+        const card = container.querySelector(`[data-uid="${order.uid}"]`);
+        if (!card) return;
+
+        const bar = card.querySelector('.patience-bar');
+        if (bar) {
+          bar.style.width = `${pct}%`;
+          if (pct < 35) {
+            bar.classList.remove('bg-emerald-500', 'bg-amber-400');
+            bar.classList.add('bg-red-500');
+          }
+        }
+        if (index === 0) {
+          const label = card.querySelector('.patience-label');
+          if (label && pct < 35) {
+            label.textContent = '💢 限界！';
+            label.classList.add('text-red-600');
+          }
+        }
+      });
+    }
+
+    // --- 15. ゲーム終了＆リザルト表示 ---
+    function getRankInfo(wage) {
+      if (wage >= 2500) {
+        return { emoji: '👑', title: 'もはや店長超え（役員待遇）', comment: '今すぐフランチャイズのオーナーになってください！' };
+      } else if (wage >= 2000) {
+        return { emoji: '⚡', title: '伝説のワンオペ神', comment: '残像が見えるレベルの神捌き！SNSでバズる逸材！' };
+      } else if (wage >= 1600) {
+        return { emoji: '🛡️', title: '店の守護神', comment: 'あなたがシフトに入れば店は安泰です！' };
+      } else if (wage >= 1200) {
+        return { emoji: '💦', title: '限界アルバイター', comment: 'なんとか生き延びた…！まかない食べて休もう！' };
+      } else {
+        return { emoji: '🏃', title: 'バックレ寸前', comment: 'ワンオペは過酷すぎた…次はもっと落ち着いて！' };
+      }
+    }
+
+    function finishGame() {
+      state.isPlaying = false;
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      SoundEngine.playFinish();
+
+      els.body.classList.remove('fever-mode', 'peak-mode');
+      els.playScreen.classList.add('hidden');
+      els.resultScreen.classList.remove('hidden');
+
+      const rank = getRankInfo(state.wage);
+      els.resultWage.textContent = state.wage.toLocaleString();
+      els.resultRankEmoji.textContent = rank.emoji;
+      els.resultRankTitle.textContent = rank.title;
+      els.resultRankComment.textContent = rank.comment;
+      els.resultCleared.textContent = state.clearedCount;
+      els.resultMaxCombo.textContent = state.maxCombo;
+
+      // Xシェアボタンのイベント設定
+      els.shareXBtn.onclick = () => {
+        const text = `『限界ワンオペ・30秒バイト』をプレイ！\n私の時給は【${state.wage.toLocaleString()}円】（称号：${rank.title}）でした！\n#限界ワンオペバイト #ブラウザゲーム`;
+        const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      };
+    }
+
+    // --- 16. イベントリスナー登録（クリック・タッチ・キーボード） ---
+    els.startBtn.addEventListener('click', startGame);
+    els.retryBtn.addEventListener('click', startGame);
+
+    // 下部4ボタンの入力（pointerdownでスマホ連打の遅延をゼロに）
+    els.taskBtns.forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const taskId = Number(btn.dataset.task);
+        handleTaskInput(taskId);
+      });
+    });
+
+    // PCキーボードショートカット（A/S/D/F または 1/2/3/4）
+    const KEY_MAP = {
+      'a': 0, '1': 0,
+      's': 1, '2': 1,
+      'd': 2, '3': 2,
+      'f': 3, '4': 3
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (!state.isPlaying) return;
+      const key = e.key.toLowerCase();
+      if (key in KEY_MAP) {
+        e.preventDefault();
+        const taskId = KEY_MAP[key];
+        handleTaskInput(taskId);
+
+        // 対応ボタンの押し込みアニメーション
+        const btn = document.querySelector(`.task-btn[data-task="${taskId}"]`);
+        if (btn) {
+          btn.classList.add('pressed');
+          setTimeout(() => btn.classList.remove('pressed'), 90);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
